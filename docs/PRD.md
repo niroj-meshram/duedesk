@@ -716,3 +716,5 @@ Code reviewed and merged to main, CI green, tests for new behaviour, no new Lara
 | 2 Dec 2026 | Single database with `workspace_id` scoping for multi-tenancy | Simplest to run and test for a small product; isolation proven by tests |
 | 2 Dec 2026 | React SPA with a REST API, not Inertia | The API itself is part of what the product must demonstrate |
 | 2 Dec 2026 | No AI features in the MVP | Build the core product first; AI follows after launch |
+| 2 Dec 2026 | Frontend lint uses oxlint instead of ESLint (PRD 11.6) | Already set up in the skeleton, faster, and avoids extra packages |
+| 2 Dec 2026 | Backend tests run on PostgreSQL (`duedesk_testing`), not SQLite | Tests must use the same database as production |
