@@ -18,6 +18,14 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
+            $table->foreignId('workspace_id')->after('id')->constrained()->cascadeOnDelete();
+            $table->string('role', 20)->default('agent')->after('password');
+            $table->boolean('is_active')->default(true)->after('role');
+            $table->boolean('is_available')->default(true)->after('is_active');
+            $table->string('timezone')->nullable()->after('is_available');
+            $table->jsonb('notification_prefs')->nullable()->after('timezone');
+            $table->index(['workspace_id', 'role']);
+            $table->index(['workspace_id', 'is_active', 'is_available']);
             $table->timestamps();
         });
 
