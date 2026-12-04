@@ -4,7 +4,6 @@ use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->group(function () {
-    Route::get('/health', HealthController::class);
-    Route::post('auth/register', RegisterController::class)->name('auth.register');
-});
+// The /api/v1 prefix is applied once, in bootstrap/app.php (apiPrefix).
+Route::get('health', HealthController::class);
+Route::post('auth/register', RegisterController::class)->name('auth.register');
