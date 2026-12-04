@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
-const apiTarget = process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:8080'
+const apiTarget = process.env.VITE_API_PROXY_TARGET ?? 'http://web'
 
 export default defineConfig({
   plugins: [react()],
@@ -9,7 +9,8 @@ export default defineConfig({
     host: true,
     port: 5173,
     proxy: {
-      '/api': { target: apiTarget, changeOrigin: true },
+      '/api': { target: apiTarget, changeOrigin: false },
+      '/sanctum': { target: apiTarget, changeOrigin: false },
     },
   },
   test: {
