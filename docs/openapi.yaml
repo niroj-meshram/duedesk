@@ -12,9 +12,24 @@ servers:
   - url: http://localhost:8080/api/v1
     description: Local (Docker Compose)
 tags:
+  - name: System
   - name: Auth
 
 paths:
+  /health:
+    get:
+      tags: [System]
+      operationId: getHealth
+      summary: API health check
+      description: Returns `ok` when the API is up. Public; no session or CSRF token needed.
+      responses:
+        '200':
+          description: The API is up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
   /auth/register:
     post:
       tags: [Auth]
@@ -58,6 +73,14 @@ paths:
 
 components:
   schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+
     RegisterRequest:
       type: object
       required: [name, email, password, password_confirmation, company_name]
