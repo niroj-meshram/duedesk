@@ -94,6 +94,8 @@ These are the core of the product. Change them only with tests, and explain the 
 
 - Conventional Commits with the FR ID: `feat(sla): pause timers on pending (FR-SLA-03)`.
 - Never run `git push`, force-push, or rewrite history. The developer pushes after review.
+- **Before every commit (and any push), run `git config user.email`. It must be exactly `nirojmeshram@gmail.com`. If it is anything else, stop, do not commit or push, and tell the developer.**
+- `.githooks/` holds the pre-commit hook (author check, `make lint`, `make test`) and a pre-push author check. It is enabled with `make hooks`. Never bypass it with `--no-verify`; fix the failure instead.
 
 ## Do not
 
@@ -108,3 +110,5 @@ These are the core of the product. Change them only with tests, and explain the 
 Ask one clear question instead of guessing. Mention the PRD section you are unsure about.
 
 <!-- Laravel Boost adds its guidelines below when you run `php artisan boost:install`. Keep everything above this line. -->
+
+

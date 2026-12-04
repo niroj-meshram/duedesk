@@ -1,0 +1,10 @@
+#!/bin/sh
+# Shared by pre-commit and pre-push: only the project owner's identity may commit or push.
+ALLOWED_EMAIL="nirojmeshram@gmail.com"
+
+current="$(git config user.email)"
+if [ "$current" != "$ALLOWED_EMAIL" ]; then
+    echo "BLOCKED: git user.email is '${current:-<not set>}', expected '$ALLOWED_EMAIL'." >&2
+    echo "Fix with: git config user.email $ALLOWED_EMAIL" >&2
+    exit 1
+fi
