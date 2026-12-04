@@ -26,7 +26,7 @@ return new class extends Migration
             $table->jsonb('notification_prefs')->nullable()->after('timezone');
             $table->index(['workspace_id', 'role']);
             $table->index(['workspace_id', 'is_active', 'is_available']);
-            $table->timestamps();
+            $table->timestampsTz();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
