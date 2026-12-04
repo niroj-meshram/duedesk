@@ -1,0 +1,196 @@
+openapi: 3.0.3
+info:
+  title: DueDesk API
+  version: 1.0.0
+  description: |
+    REST API for DueDesk. JSON only, `snake_case` fields, ISO 8601 UTC timestamps (PRD 10.1).
+
+    Authentication uses Laravel Sanctum SPA cookie sessions. Before the first state-changing
+    request, call `GET /sanctum/csrf-cookie` (served at the site root, outside `/api/v1`), then
+    send the `XSRF-TOKEN` cookie value back in the `X-XSRF-TOKEN` header.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local (Docker Compose)
+tags:
+  - name: Auth
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Sign up and create a workspace
+      description: |
+        Creates a workspace named after `company_name` and a user who becomes its Owner,
+        then logs that user in (session cookie). The role cannot be chosen by the client;
+        any `role` field in the body is ignored. The workspace slug is derived from the
+        company name and gets a numeric suffix (`-2`, `-3`, ...) when already taken.
+        Covers FR-WS-01.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Workspace and owner created; the owner is logged in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Me'
+        '419':
+          description: Missing or invalid CSRF token (call `/sanctum/csrf-cookie` first).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed (for example, the email is already registered).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+components:
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, password, password_confirmation, company_name]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: Lena Fischer
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          description: Must be unique across all users. Trimmed and lowercased by the server.
+          example: lena@acme.com
+        password:
+          type: string
+          format: password
+          description: Laravel default password rules. Must match `password_confirmation`.
+          example: secret-password-123
+        password_confirmation:
+          type: string
+          format: password
+          example: secret-password-123
+        company_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+          description: Becomes the workspace name.
+          example: Acme Analytics
+        timezone:
+          type: string
+          nullable: true
+          description: IANA timezone identifier. Defaults to `UTC` when omitted.
+          example: Europe/Berlin
+
+    Role:
+      type: string
+      enum: [owner, admin, agent, light_agent]
+
+    Workspace:
+      type: object
+      required: [id, name, slug, timezone, inbound_address]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Acme Analytics
+        slug:
+          type: string
+          example: acme-analytics
+        timezone:
+          type: string
+          example: Europe/Berlin
+        inbound_address:
+          type: string
+          description: Email address that turns customer emails into tickets.
+          example: acme-analytics@inbound.localhost
+
+    Permissions:
+      type: object
+      required:
+        - manage_users_and_teams
+        - manage_settings
+        - reply_to_customers
+        - merge_tickets
+        - delete_workspace
+      properties:
+        manage_users_and_teams:
+          type: boolean
+        manage_settings:
+          type: boolean
+        reply_to_customers:
+          type: boolean
+        merge_tickets:
+          type: boolean
+        delete_workspace:
+          type: boolean
+
+    Me:
+      type: object
+      required: [id, name, email, role, role_label, timezone, workspace, permissions]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Lena Fischer
+        email:
+          type: string
+          format: email
+          example: lena@acme.com
+        role:
+          $ref: '#/components/schemas/Role'
+        role_label:
+          type: string
+          example: Owner
+        timezone:
+          type: string
+          description: The user's timezone, falling back to the workspace timezone.
+          example: Europe/Berlin
+        workspace:
+          $ref: '#/components/schemas/Workspace'
+        permissions:
+          $ref: '#/components/schemas/Permissions'
+
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+          example: The email has already been taken.
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            email: [The email has already been taken.]

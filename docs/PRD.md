@@ -510,7 +510,7 @@ The frontend is a React single-page app that talks to a versioned REST API under
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /register`, `POST /login`, `POST /logout`, `POST /forgot-password`, `POST /reset-password`, `POST /invitations/{token}/accept`, `GET /me`, `PATCH /me` |
+| Auth | `POST /auth/register`, `POST /login`, `POST /logout`, `POST /forgot-password`, `POST /reset-password`, `POST /invitations/{token}/accept`, `GET /me`, `PATCH /me` |
 | Tickets | `GET /tickets`, `POST /tickets`, `GET /tickets/{number}`, `PATCH /tickets/{number}`, `POST /tickets/{number}/merge`, `POST /tickets/bulk` |
 | Messages | `GET /tickets/{number}/messages`, `POST /tickets/{number}/replies`, `POST /tickets/{number}/notes`, `POST /attachments` (upload, returns ID) |
 | Activity | `GET /tickets/{number}/activity` (events and rule runs) |

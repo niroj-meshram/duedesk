@@ -1,0 +1,74 @@
+<?php
+
+use App\Domain\Workspaces\Actions\RegisterWorkspaceOwner;
+use App\Domain\Workspaces\Enums\Role;
+use App\Models\User;
+use App\Models\Workspace;
+
+function validRegistration(array $overrides = []): array
+{
+    return array_merge([
+        'name' => 'Lena Fischer',
+        'email' => 'Lena@Acme.com',
+        'password' => 'secret-password-123',
+        'password_confirmation' => 'secret-password-123',
+        'company_name' => 'Acme Analytics',
+        'timezone' => 'Europe/Berlin',
+    ], $overrides);
+}
+
+beforeEach(function () {
+    $this->withHeader('Origin', 'http://localhost:5173');
+});
+
+it('creates a workspace and its owner, and logs the owner in', function () {
+    $this->postJson('/api/v1/auth/register', validRegistration())
+        ->assertCreated()
+        ->assertJsonPath('data.email', 'lena@acme.com')
+        ->assertJsonPath('data.role', 'owner')
+        ->assertJsonPath('data.workspace.slug', 'acme-analytics')
+        ->assertJsonMissingPath('data.password');
+
+    $user = User::firstWhere('email', 'lena@acme.com');
+
+    expect($user->role)->toBe(Role::Owner)
+        ->and($user->workspace->name)->toBe('Acme Analytics')
+        ->and($user->workspace->timezone)->toBe('Europe/Berlin');
+
+    $this->assertAuthenticatedAs($user);
+});
+
+it('adds a suffix when the workspace slug is taken', function () {
+    Workspace::factory()->create(['slug' => 'acme-analytics']);
+
+    $this->postJson('/api/v1/auth/register', validRegistration())
+        ->assertCreated()
+        ->assertJsonPath('data.workspace.slug', 'acme-analytics-2');
+});
+
+it('rejects an email that is already registered', function () {
+    User::factory()->create(['email' => 'lena@acme.com']);
+
+    $this->postJson('/api/v1/auth/register', validRegistration())
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('email');
+});
+
+it('does not let the request choose a role', function () {
+    $this->postJson('/api/v1/auth/register', validRegistration(['role' => 'agent']))
+        ->assertCreated()
+        ->assertJsonPath('data.role', 'owner');
+});
+
+it('leaves no workspace behind if creating the user fails', function () {
+    User::creating(fn () => throw new RuntimeException('boom'));
+
+    expect(fn () => app(RegisterWorkspaceOwner::class)->handle([
+        'name' => 'Lena',
+        'email' => 'lena@acme.com',
+        'password' => 'secret-password-123',
+        'company_name' => 'Acme Analytics',
+    ]))->toThrow(RuntimeException::class);
+
+    expect(Workspace::count())->toBe(0);
+});

@@ -1,4 +1,4 @@
-.PHONY: setup up down lint test
+.PHONY: setup up down lint test hooks
 
 export UID := $(shell id -u)
 export GID := $(shell id -g)
@@ -31,3 +31,6 @@ lint:
 test:
 	docker compose exec -T app php artisan test
 	docker compose exec -T vite npm run test
+
+hooks:
+	git config core.hooksPath .githooks

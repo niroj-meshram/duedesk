@@ -1,0 +1,17 @@
+#!/bin/sh
+# Blocks the commit unless the author is correct and lint, static analysis and tests pass.
+root="$(git rev-parse --show-toplevel)"
+cd "$root" || exit 1
+
+"$root/.githooks/check-author" || exit 1
+
+if ! docker compose ps --status running --services 2>/dev/null | grep -qx app; then
+    echo "BLOCKED: the Docker stack is not running. Start it with: docker compose up -d" >&2
+    exit 1
+fi
+
+echo "pre-commit: Pint, PHPStan, oxlint, tsc..."
+make lint || { echo "BLOCKED: lint/static analysis failed. Fix the errors above, then commit again." >&2; exit 1; }
+
+echo "pre-commit: tests..."
+make test || { echo "BLOCKED: tests failed. Fix them, then commit again." >&2; exit 1; }
