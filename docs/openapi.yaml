@@ -71,6 +71,93 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
 
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Log in with email and password
+      description: |
+        Starts a session (cookie) for an active user and returns the current user.
+        Deactivated users and wrong credentials get the same `422` on `email`, so the
+        response does not reveal which accounts exist. Covers FR-WS-03.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Me'
+        '419':
+          description: Missing or invalid CSRF token (call `/sanctum/csrf-cookie` first).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed, or the credentials are wrong or the account is inactive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Log out
+      description: Ends the session and rotates the CSRF token. Requires a session. Covers FR-WS-03.
+      responses:
+        '204':
+          description: Logged out. No body.
+        '401':
+          description: Not logged in, or the account has been deactivated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '419':
+          description: Missing or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me:
+    get:
+      tags: [Auth]
+      operationId: getMe
+      summary: Get the current user
+      description: |
+        Returns the logged-in user with their workspace and permissions. The SPA calls this
+        on load to check for a session. Covers FR-WS-03.
+      responses:
+        '200':
+          description: The current user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Me'
+        '401':
+          description: Not logged in, or the account has been deactivated (the session is ended).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
 components:
   schemas:
     Health:
@@ -115,6 +202,23 @@ components:
           nullable: true
           description: IANA timezone identifier. Defaults to `UTC` when omitted.
           example: Europe/Berlin
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: lena@acme.com
+        password:
+          type: string
+          format: password
+          example: secret-password-123
+        remember:
+          type: boolean
+          description: Keep the session alive beyond the default lifetime.
+          default: false
 
     Role:
       type: string
