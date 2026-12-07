@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
-use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
