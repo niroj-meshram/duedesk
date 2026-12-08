@@ -30,7 +30,7 @@ describe('HomePage', () => {
   it('shows the API status when the health check succeeds', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ status: 'ok' }) }),
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'ok' }), { status: 200 })),
     )
 
     renderPage()
@@ -39,7 +39,7 @@ describe('HomePage', () => {
   })
 
   it('shows an error when the API is unreachable', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 503 })))
 
     renderPage()
 
