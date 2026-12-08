@@ -1,4 +1,48 @@
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
+@import 'tailwindcss';
+
+/*
+ * DueDesk design tokens. Neutral until brand colours are decided (PRD 13.3).
+ * Text colours on surface and background meet 4.5:1 contrast (PRD 8.4).
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --color-background: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-foreground: #1c1d1f;
+  --color-muted: #efefec;
+  --color-muted-foreground: #5f6166;
+  --color-border: #e2e2de;
+  --color-input: #b9b9b3;
+  --color-ring: #2f6fde;
+  --color-link: #1f5fbf;
+
+  --color-primary: #1c1d1f;
+  --color-primary-hover: #34363a;
+  --color-primary-foreground: #ffffff;
+
+  --color-danger: #b42318;
+  --color-danger-subtle: #fdecea;
+  --color-warning: #b54708;
+  --color-warning-subtle: #fef3e6;
+  --color-success: #1e7b4a;
+  --color-success-subtle: #e8f5ee;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-background font-sans text-sm text-foreground antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
 }
