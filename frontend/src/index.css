@@ -1,33 +1,37 @@
 @import 'tailwindcss';
 
 /*
- * DueDesk design tokens. Neutral until brand colours are decided (PRD 13.3).
- * Text colours on surface and background meet 4.5:1 contrast (PRD 8.4).
+ * DueDesk design tokens: the Teal theme (decided 8 Dec 2026, PRD 13.3).
+ * Text colours on surface and background meet 4.5:1 contrast, and the input border
+ * meets 3:1 (PRD 8.4). Teal is for actions, links, focus and selection; status
+ * colours (danger, warning, success) are kept for meaning.
  */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --color-background: #f7f7f5;
+  --color-background: #f8fafc;
   --color-surface: #ffffff;
-  --color-foreground: #1c1d1f;
-  --color-muted: #efefec;
-  --color-muted-foreground: #5f6166;
-  --color-border: #e2e2de;
-  --color-input: #b9b9b3;
-  --color-ring: #2f6fde;
-  --color-link: #1f5fbf;
+  --color-foreground: #0f172a;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #475569;
+  --color-border: #e2e8f0;
+  --color-input: #8290a5;
+  --color-ring: #0f766e;
+  --color-link: #0f766e;
 
-  --color-primary: #1c1d1f;
-  --color-primary-hover: #34363a;
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
   --color-primary-foreground: #ffffff;
+  --color-primary-soft: #f0fdfa;
+  --color-primary-soft-foreground: #115e59;
 
-  --color-danger: #b42318;
-  --color-danger-subtle: #fdecea;
-  --color-warning: #b54708;
-  --color-warning-subtle: #fef3e6;
-  --color-success: #1e7b4a;
-  --color-success-subtle: #e8f5ee;
+  --color-danger: #991b1b;
+  --color-danger-subtle: #fef2f2;
+  --color-warning: #9a3412;
+  --color-warning-subtle: #fff7ed;
+  --color-success: #166534;
+  --color-success-subtle: #f0fdf4;
 
   --radius-sm: 4px;
   --radius-md: 6px;
