@@ -8,6 +8,7 @@ setup:
 	@test -f frontend/.env || cp frontend/.env.example frontend/.env
 	docker compose build
 	docker compose run --rm --no-deps vite npm install
+	docker compose run --rm --no-deps vite npm install --prefix tools/openapi
 	docker compose up -d postgres redis app
 	docker compose exec app composer install --no-interaction
 	docker compose exec app php artisan key:generate

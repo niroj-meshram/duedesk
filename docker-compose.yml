@@ -83,6 +83,7 @@ services:
       - "${VITE_PORT:-5173}:5173"
     volumes:
       - ./frontend:/app
+      - ./docs:/docs:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
       interval: 5s

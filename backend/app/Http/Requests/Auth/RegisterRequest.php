@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Domain\Workspaces\Support\TimeZoneName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
@@ -23,6 +24,10 @@ class RegisterRequest extends FormRequest
             'name' => trim((string) $this->input('name')),
             'company_name' => trim((string) $this->input('company_name')),
         ]);
+
+        if (is_string($this->input('timezone'))) {
+            $this->merge(['timezone' => TimeZoneName::current($this->input('timezone'))]);
+        }
     }
 
     /**

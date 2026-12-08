@@ -321,7 +321,10 @@ components:
         timezone:
           type: string
           nullable: true
-          description: IANA timezone identifier. Defaults to `UTC` when omitted.
+          description: |
+            IANA timezone identifier. Older names that browsers still report, such as
+            `Asia/Calcutta`, are accepted and stored under their current name
+            (`Asia/Kolkata`). Defaults to `UTC` when omitted.
           example: Europe/Berlin
 
     LoginRequest:
