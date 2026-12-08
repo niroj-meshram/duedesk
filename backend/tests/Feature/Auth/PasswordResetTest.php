@@ -94,3 +94,94 @@ it('does not allow a token to be used twice', function () {
     $this->postJson(route('auth.password.reset'), $payload)->assertOk();
     $this->postJson(route('auth.password.reset'), $payload)->assertUnprocessable();
 });
+
+it('lets the user log in with the new password and not the old one', function () {
+    $user = User::factory()->create();
+    $token = Password::createToken($user);
+
+    $this->postJson(route('auth.password.reset'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'NewSecret123!',
+        'password_confirmation' => 'NewSecret123!',
+    ])->assertOk();
+
+    $this->withHeader('Origin', 'http://localhost:5173');
+
+    $this->postJson(route('auth.login'), ['email' => $user->email, 'password' => 'password'])
+        ->assertUnprocessable();
+
+    $this->postJson(route('auth.login'), ['email' => $user->email, 'password' => 'NewSecret123!'])
+        ->assertOk();
+});
+
+it('rotates the remember token on reset', function () {
+    $user = User::factory()->create();
+    $oldToken = $user->remember_token;
+
+    $this->postJson(route('auth.password.reset'), [
+        'token' => Password::createToken($user),
+        'email' => $user->email,
+        'password' => 'NewSecret123!',
+        'password_confirmation' => 'NewSecret123!',
+    ])->assertOk();
+
+    expect($user->fresh()->remember_token)->not->toBe($oldToken);
+});
+
+it('rejects a token older than 60 minutes', function () {
+    $user = User::factory()->create();
+    $token = Password::createToken($user);
+
+    $this->travel(61)->minutes();
+
+    $this->postJson(route('auth.password.reset'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'NewSecret123!',
+        'password_confirmation' => 'NewSecret123!',
+    ])->assertUnprocessable();
+});
+
+it('does not reset the password of an inactive user', function () {
+    $user = User::factory()->inactive()->create();
+    $token = Password::createToken($user);
+
+    $this->postJson(route('auth.password.reset'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'NewSecret123!',
+        'password_confirmation' => 'NewSecret123!',
+    ])->assertUnprocessable();
+
+    expect(Hash::check('NewSecret123!', $user->fresh()->password))->toBeFalse();
+});
+
+it('requires the password confirmation to match', function () {
+    $user = User::factory()->create();
+
+    $this->postJson(route('auth.password.reset'), [
+        'token' => Password::createToken($user),
+        'email' => $user->email,
+        'password' => 'NewSecret123!',
+        'password_confirmation' => 'Different123!',
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['password']);
+});
+
+it('sends only one reset email per minute for the same user', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    $this->postJson(route('auth.password.email'), ['email' => $user->email])->assertOk();
+    $this->postJson(route('auth.password.email'), ['email' => $user->email])->assertOk();
+
+    Notification::assertSentToTimes($user, ResetPassword::class, 1);
+});
+
+it('validates the email format on forgot password', function () {
+    $this->postJson(route('auth.password.email'), ['email' => 'not-an-email'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['email']);
+});

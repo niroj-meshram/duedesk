@@ -85,3 +85,30 @@ it('kicks out a user deactivated mid-session', function () {
 
     $this->assertGuest('web');
 });
+
+it('gives the same error for unknown email, wrong password and inactive user', function () {
+    $active = User::factory()->create();
+    $inactive = User::factory()->inactive()->create();
+
+    $messages = collect([
+        ['email' => 'nobody@example.com', 'password' => 'password'],
+        ['email' => $active->email, 'password' => 'wrong-password'],
+        ['email' => $inactive->email, 'password' => 'password'],
+    ])->map(fn (array $credentials) => $this->postJson(route('auth.login'), $credentials)->json('errors.email.0'));
+
+    expect($messages->unique())->toHaveCount(1);
+});
+
+it('does not expose the password hash or remember token', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->getJson('/api/v1/me')
+        ->assertOk()
+        ->assertJsonMissingPath('data.password')
+        ->assertJsonMissingPath('data.remember_token');
+});
+
+it('returns 401 when a guest calls logout', function () {
+    $this->postJson('/api/v1/auth/logout')->assertUnauthorized();
+});
