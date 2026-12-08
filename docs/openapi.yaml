@@ -109,6 +109,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Too many login attempts (10 per minute per IP address). Retry after the `Retry-After` header's seconds.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until another attempt is allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /auth/logout:
     post:
@@ -127,6 +138,116 @@ paths:
                 $ref: '#/components/schemas/Error'
         '419':
           description: Missing or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      operationId: forgotPassword
+      summary: Request a password reset link
+      description: |
+        Emails a reset link to the address if it belongs to an active user. The link points to
+        the SPA at `/reset-password?token=...&email=...` and expires after 60 minutes. The
+        response is the same whether or not the account exists, is inactive, or was already
+        sent a link in the last minute, so it does not reveal which accounts exist.
+        Covers FR-WS-03.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Request accepted. The same response is returned for every valid email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: If an account exists for that email, a reset link has been sent.
+        '419':
+          description: Missing or invalid CSRF token (call `/sanctum/csrf-cookie` first).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The email is missing or not a valid email address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: |
+            Too many password reset requests (10 per minute per IP address, shared with
+            `/auth/reset-password`). Retry after the `Retry-After` header's seconds.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until another request is allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      operationId: resetPassword
+      summary: Set a new password with a reset token
+      description: |
+        Sets a new password using the token from the reset email. The token works once and
+        expires after 60 minutes. Resetting rotates the remember token, so "remember me"
+        sessions on other devices stop working. It does not log the user in; the SPA sends
+        them to the login page. An invalid, used or expired token, an unknown email and an
+        inactive user all get the same `422` on `email`. Covers FR-WS-03.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Password changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Your password has been reset.
+        '419':
+          description: Missing or invalid CSRF token (call `/sanctum/csrf-cookie` first).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: |
+            Validation failed (for example, the passwords do not match), or the token is
+            invalid, used or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: This password reset token is invalid.
+                errors:
+                  email: [This password reset token is invalid.]
+        '429':
+          description: |
+            Too many password reset requests (10 per minute per IP address, shared with
+            `/auth/forgot-password`). Retry after the `Retry-After` header's seconds.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until another request is allowed.
           content:
             application/json:
               schema:
@@ -219,6 +340,44 @@ components:
           type: boolean
           description: Keep the session alive beyond the default lifetime.
           default: false
+
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          example: lena@acme.com
+
+    ResetPasswordRequest:
+      type: object
+      required: [token, email, password, password_confirmation]
+      properties:
+        token:
+          type: string
+          description: The `token` query parameter from the reset link.
+        email:
+          type: string
+          format: email
+          description: The `email` query parameter from the reset link.
+          example: lena@acme.com
+        password:
+          type: string
+          format: password
+          description: Laravel default password rules. Must match `password_confirmation`.
+          example: new-secret-password-123
+        password_confirmation:
+          type: string
+          format: password
+          example: new-secret-password-123
+
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
 
     Role:
       type: string
