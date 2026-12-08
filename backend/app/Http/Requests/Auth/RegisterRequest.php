@@ -37,7 +37,7 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'company_name' => ['required', 'string', 'min:2', 'max:120'],
-            'timezone' => ['nullable', 'timezone:all'],
+            'timezone' => ['nullable', 'timezone:all_with_bc'],
         ];
     }
 }

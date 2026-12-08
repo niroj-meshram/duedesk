@@ -193,7 +193,8 @@ export interface components {
              */
             company_name: string;
             /**
-             * @description IANA timezone identifier. Defaults to `UTC` when omitted.
+             * @description IANA timezone identifier. Older names that browsers still report, such as
+             *     `Asia/Calcutta`, are accepted and stored as sent. Defaults to `UTC` when omitted.
              * @example Europe/Berlin
              */
             timezone?: string | null;

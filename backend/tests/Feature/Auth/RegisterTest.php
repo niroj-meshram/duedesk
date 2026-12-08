@@ -72,3 +72,16 @@ it('leaves no workspace behind if creating the user fails', function () {
 
     expect(Workspace::count())->toBe(0);
 });
+
+it('accepts the older time zone names that browsers report', function (string $timezone) {
+    $this->postJson('/api/v1/auth/register', validRegistration(['timezone' => $timezone]))
+        ->assertCreated();
+
+    expect(Workspace::sole()->timezone)->toBe($timezone);
+})->with(['Asia/Calcutta', 'Europe/Kiev', 'America/Buenos_Aires']);
+
+it('rejects a time zone that does not exist', function () {
+    $this->postJson('/api/v1/auth/register', validRegistration(['timezone' => 'Mars/Olympus_Mons']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['timezone']);
+});
