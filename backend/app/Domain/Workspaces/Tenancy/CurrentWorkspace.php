@@ -22,4 +22,9 @@ final class CurrentWorkspace
     {
         return $this->get()->id;
     }
+
+    public function has(): bool
+    {
+        return $this->workspace !== null;
+    }
 }
