@@ -8,6 +8,9 @@ info:
     Authentication uses Laravel Sanctum SPA cookie sessions. Before the first state-changing
     request, call `GET /sanctum/csrf-cookie` (served at the site root, outside `/api/v1`), then
     send the `XSRF-TOKEN` cookie value back in the `X-XSRF-TOKEN` header.
+
+    Every endpoint is limited to 60 requests per minute per signed-in user (per IP address
+    for guests). Over the limit the API returns 429 with a `Retry-After` header.
 servers:
   - url: http://localhost:8080/api/v1
     description: Local (Docker Compose)
@@ -70,6 +73,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Too many sign-up attempts (10 per minute per IP address). Retry after the `Retry-After` header's seconds.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until another attempt is allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /auth/login:
     post:
@@ -334,6 +348,7 @@ components:
         email:
           type: string
           format: email
+          description: Matched without regard to letter case; surrounding spaces are ignored.
           example: lena@acme.com
         password:
           type: string
@@ -351,6 +366,7 @@ components:
         email:
           type: string
           format: email
+          description: Matched without regard to letter case; surrounding spaces are ignored.
           example: lena@acme.com
 
     ResetPasswordRequest:
@@ -363,7 +379,7 @@ components:
         email:
           type: string
           format: email
-          description: The `email` query parameter from the reset link.
+          description: The `email` query parameter from the reset link. Matched without regard to letter case.
           example: lena@acme.com
         password:
           type: string

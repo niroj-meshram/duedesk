@@ -72,3 +72,34 @@ it('keeps login and password reset limits separate', function () {
 
     $this->postJson(route('auth.password.email'), ['email' => $user->email])->assertOk();
 });
+
+it('blocks the 11th sign-up from the same IP within a minute', function () {
+    foreach (range(1, 10) as $attempt) {
+        $this->postJson(route('auth.register'), [])->assertUnprocessable();
+    }
+
+    $this->postJson(route('auth.register'), [])
+        ->assertTooManyRequests()
+        ->assertHeader('Retry-After');
+});
+
+it('limits a signed-in user to 60 API requests a minute', function () {
+    $this->actingAs(User::factory()->create());
+
+    foreach (range(1, 60) as $request) {
+        $this->getJson('/api/v1/me')->assertOk();
+    }
+
+    $this->getJson('/api/v1/me')->assertTooManyRequests();
+});
+
+it('counts the API limit per user, not per IP', function () {
+    [$first, $second] = User::factory()->count(2)->create();
+
+    $this->actingAs($first);
+    foreach (range(1, 60) as $request) {
+        $this->getJson('/api/v1/me');
+    }
+
+    $this->actingAs($second)->getJson('/api/v1/me')->assertOk();
+});

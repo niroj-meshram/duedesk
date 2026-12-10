@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Workspaces\Tenancy\CurrentWorkspace;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -12,12 +13,9 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        //
+        $this->app->scoped(CurrentWorkspace::class);
     }
 
     /**
@@ -26,6 +24,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! $this->app->isProduction());
+
+        RateLimiter::for('api', function (Request $request): Limit {
+            $user = $request->user();
+
+            return Limit::perMinute(60)->by($user instanceof User ? 'user:'.$user->id : 'ip:'.$request->ip());
+        });
+
+        RateLimiter::for('register', function (Request $request): Limit {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
         RateLimiter::for('login', function (Request $request): Limit {
             return Limit::perMinute(10)->by($request->ip());
         });

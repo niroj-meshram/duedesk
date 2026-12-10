@@ -1,14 +1,17 @@
 <?php
 
-namespace App\Http\Requests\Auth;
+namespace App\Http\Requests\Api\V1\Auth;
 
 use App\Domain\Workspaces\Support\TimeZoneName;
+use App\Http\Requests\Concerns\NormalizesEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
 {
+    use NormalizesEmail;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -19,8 +22,9 @@ class RegisterRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->normalizeEmail();
+
         $this->merge([
-            'email' => strtolower(trim((string) $this->input('email'))),
             'name' => trim((string) $this->input('name')),
             'company_name' => trim((string) $this->input('company_name')),
         ]);

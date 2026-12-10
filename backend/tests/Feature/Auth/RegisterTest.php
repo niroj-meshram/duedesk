@@ -89,3 +89,43 @@ it('rejects a time zone that does not exist', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['timezone']);
 });
+
+it('rejects a password confirmation that does not match', function () {
+    $this->postJson('/api/v1/auth/register', validRegistration(['password_confirmation' => 'something-else-456']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['password']);
+
+    expect(Workspace::count())->toBe(0);
+});
+
+it('rejects a password shorter than 8 characters', function () {
+    $this->postJson('/api/v1/auth/register', validRegistration([
+        'password' => 'short',
+        'password_confirmation' => 'short',
+    ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['password']);
+});
+
+it('requires the field', function (string $field) {
+    $this->postJson('/api/v1/auth/register', validRegistration([$field => '']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([$field]);
+
+    expect(Workspace::count())->toBe(0);
+})->with(['name', 'email', 'password', 'company_name']);
+
+it('ignores workspace_id and is_active sent in the request', function () {
+    $otherWorkspace = Workspace::factory()->create();
+
+    $this->postJson('/api/v1/auth/register', validRegistration([
+        'workspace_id' => $otherWorkspace->id,
+        'is_active' => false,
+    ]))->assertCreated();
+
+    $user = User::firstWhere('email', 'lena@acme.com');
+
+    expect($user->workspace_id)->not->toBe($otherWorkspace->id)
+        ->and($user->is_active)->toBeTrue()
+        ->and($otherWorkspace->users()->count())->toBe(0);
+});
