@@ -6,9 +6,8 @@ use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
-// The /api/v1 prefix is applied once, in bootstrap/app.php (apiPrefix).
 Route::get('health', HealthController::class);
-Route::post('auth/register', RegisterController::class)->name('auth.register');
+Route::post('auth/register', RegisterController::class)->middleware('throttle:register')->name('auth.register');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('auth.login');
 
 Route::middleware('throttle:password-reset')->group(function () {

@@ -185,3 +185,27 @@ it('validates the email format on forgot password', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['email']);
 });
+
+it('sends a reset link when the email is typed with capitals', function () {
+    Notification::fake();
+    $user = User::factory()->create(['email' => 'lena@acme.com']);
+
+    $this->postJson(route('auth.password.email'), ['email' => ' Lena@ACME.com'])
+        ->assertOk();
+
+    Notification::assertSentTo($user, ResetPassword::class);
+});
+
+it('resets the password when the email is typed with capitals', function () {
+    $user = User::factory()->create(['email' => 'lena@acme.com']);
+    $token = Password::createToken($user);
+
+    $this->postJson(route('auth.password.reset'), [
+        'token' => $token,
+        'email' => 'Lena@ACME.com ',
+        'password' => 'NewSecret123!',
+        'password_confirmation' => 'NewSecret123!',
+    ])->assertOk();
+
+    expect(Hash::check('NewSecret123!', $user->fresh()->password))->toBeTrue();
+});

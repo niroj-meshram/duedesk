@@ -203,6 +203,7 @@ export interface components {
         LoginRequest: {
             /**
              * Format: email
+             * @description Matched without regard to letter case; surrounding spaces are ignored.
              * @example lena@acme.com
              */
             email: string;
@@ -220,6 +221,7 @@ export interface components {
         ForgotPasswordRequest: {
             /**
              * Format: email
+             * @description Matched without regard to letter case; surrounding spaces are ignored.
              * @example lena@acme.com
              */
             email: string;
@@ -229,7 +231,7 @@ export interface components {
             token: string;
             /**
              * Format: email
-             * @description The `email` query parameter from the reset link.
+             * @description The `email` query parameter from the reset link. Matched without regard to letter case.
              * @example lena@acme.com
              */
             email: string;
@@ -382,6 +384,17 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationError"];
+                };
+            };
+            /** @description Too many sign-up attempts (10 per minute per IP address). Retry after the `Retry-After` header's seconds. */
+            429: {
+                headers: {
+                    /** @description Seconds until another attempt is allowed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

@@ -112,3 +112,14 @@ it('does not expose the password hash or remember token', function () {
 it('returns 401 when a guest calls logout', function () {
     $this->postJson('/api/v1/auth/logout')->assertUnauthorized();
 });
+
+it('logs in with the email in any letter case', function () {
+    $user = User::factory()->create(['email' => 'lena@acme.com']);
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => '  Lena@ACME.com ',
+        'password' => 'password',
+    ])->assertOk();
+
+    $this->assertAuthenticatedAs($user, 'web');
+});
