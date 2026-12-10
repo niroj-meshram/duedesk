@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Workspaces\Tenancy\CurrentWorkspace;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -12,6 +13,11 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->scoped(CurrentWorkspace::class);
+    }
+
     /**
      * Bootstrap any application services.
      */

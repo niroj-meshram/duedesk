@@ -14,7 +14,7 @@ Route::middleware('throttle:password-reset')->group(function () {
     Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendLink'])->name('auth.password.email');
     Route::post('/auth/reset-password', [PasswordResetController::class, 'reset'])->name('auth.password.reset');
 });
-Route::middleware(['auth:sanctum', 'active'])->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'workspace'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
 });
