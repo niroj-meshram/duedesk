@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Workspaces\Tenancy\CurrentWorkspace;
+use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +49,11 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+function useWorkspace(Workspace $workspace): Workspace
+{
+    app(CurrentWorkspace::class)->set($workspace);
+
+    return $workspace;
 }
