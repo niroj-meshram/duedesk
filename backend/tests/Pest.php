@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Workspaces\Tenancy\CurrentWorkspace;
+use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -56,4 +57,12 @@ function useWorkspace(Workspace $workspace): Workspace
     app(CurrentWorkspace::class)->set($workspace);
 
     return $workspace;
+}
+
+/**
+ * @return array{0: User, 1: User}
+ */
+function ownersOfTwoWorkspaces(): array
+{
+    return [User::factory()->owner()->create(), User::factory()->owner()->create()];
 }
