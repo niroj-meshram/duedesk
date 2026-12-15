@@ -25,4 +25,6 @@ Route::middleware(['auth:sanctum', 'active', 'workspace'])->group(function () {
 Route::middleware(['web', 'auth:sanctum', 'active', 'workspace'])->group(function () {
     Route::get('/demo-tickets', [DemoTicketController::class, 'index']);
     Route::get('/demo-tickets/{demoTicket:number}', [DemoTicketController::class, 'show']);
+    Route::post('/demo-tickets', [DemoTicketController::class, 'store']);
+    Route::patch('/demo-tickets/{demoTicket:number}', [DemoTicketController::class, 'update']);
 });

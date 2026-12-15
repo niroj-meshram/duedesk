@@ -2,14 +2,15 @@
 
 namespace App\Models;
 
-use App\Domain\Workspaces\Tenancy\WorkspaceScope;
+use App\Domain\Workspaces\Tenancy\BelongsToWorkspace;
 use Database\Factories\DemoTicketFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Practice model for learn/tenancy only. Phase 3: filtered by WorkspaceScope.
+ * Practice model for learn/tenancy only. Phase 4: made tenant-safe by the BelongsToWorkspace trait.
+ *
+ * workspace_id stays fillable on purpose, to show the trait blocks a wrong workspace even then.
  *
  * @property int $id
  * @property int $workspace_id
@@ -20,28 +21,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DemoTicket extends Model
 {
+    use BelongsToWorkspace;
+
     /** @use HasFactory<DemoTicketFactory> */
     use HasFactory;
 
     protected $fillable = ['workspace_id', 'number', 'subject', 'customer_email'];
-
-    protected static function booted(): void
-    {
-        static::addGlobalScope(new WorkspaceScope);
-    }
 
     protected function casts(): array
     {
         return [
             'number' => 'integer',
         ];
-    }
-
-    /**
-     * @return BelongsTo<Workspace, $this>
-     */
-    public function workspace(): BelongsTo
-    {
-        return $this->belongsTo(Workspace::class);
     }
 }
