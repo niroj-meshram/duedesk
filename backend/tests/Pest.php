@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +48,14 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Two users, each the owner of their own new workspace.
+ *
+ * @return array{0: User, 1: User}
+ */
+function ownersOfTwoWorkspaces(): array
+{
+    return [User::factory()->owner()->create(), User::factory()->owner()->create()];
 }
