@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Domain\Workspaces\Tenancy\WorkspaceScope;
 use Database\Factories\DemoTicketFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Practice model for learn/tenancy only. Deliberately NOT tenant-scoped, so it leaks.
+ * Practice model for learn/tenancy only. Phase 3: filtered by WorkspaceScope.
  *
  * @property int $id
  * @property int $workspace_id
@@ -23,6 +24,11 @@ class DemoTicket extends Model
     use HasFactory;
 
     protected $fillable = ['workspace_id', 'number', 'subject', 'customer_email'];
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new WorkspaceScope);
+    }
 
     protected function casts(): array
     {
