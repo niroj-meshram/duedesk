@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
+use App\Http\Controllers\Api\V1\Demo\DemoTicketController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,4 +18,11 @@ Route::middleware('throttle:password-reset')->group(function () {
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+});
+
+// Practice endpoints for learn/tenancy only (never merged).
+// 'web' starts the session on every request, so the URL also works when typed into the browser.
+Route::middleware(['web', 'auth:sanctum', 'active'])->group(function () {
+    Route::get('/demo-tickets', [DemoTicketController::class, 'index']);
+    Route::get('/demo-tickets/{demoTicket:number}', [DemoTicketController::class, 'show']);
 });
