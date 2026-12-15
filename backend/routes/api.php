@@ -28,3 +28,8 @@ Route::middleware(['web', 'auth:sanctum', 'active', 'workspace'])->group(functio
     Route::post('/demo-tickets', [DemoTicketController::class, 'store']);
     Route::patch('/demo-tickets/{demoTicket:number}', [DemoTicketController::class, 'update']);
 });
+
+// Phase 5: the same list, but this group forgot the 'workspace' middleware.
+Route::middleware(['web', 'auth:sanctum', 'active'])->group(function () {
+    Route::get('/demo-tickets-forgot-middleware', [DemoTicketController::class, 'index']);
+});

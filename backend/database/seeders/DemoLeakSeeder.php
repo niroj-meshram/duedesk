@@ -22,6 +22,7 @@ class DemoLeakSeeder extends Seeder
             1001 => 'Payroll export rejected by the bank',
             1002 => 'Refund for Workspace plan',
             1003 => 'Change billing contact to finance team',
+            1010 => 'Only Google has a ticket with this number',
         ]);
 
         $this->seedWorkspace('Microsoft', 'microsoft', [
