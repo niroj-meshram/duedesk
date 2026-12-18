@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Team;
 use App\Models\Workspace;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
@@ -12,7 +13,9 @@ use Illuminate\Support\Facades\Route;
  */
 function isolationCases(): array
 {
-    return [];
+    return [
+        'PATCH api/v1/teams/{team}' => fn (Workspace $workspace) => '/api/v1/teams/'.Team::factory()->for($workspace)->create()->id,
+    ];
 }
 
 /**
@@ -46,12 +49,19 @@ it('does not let a user reach another workspace\'s record', function () {
     [$owner, $otherOwner] = ownersOfTwoWorkspaces();
     $this->actingAs($owner);
 
+    // A request leaves its workspace as the current one, so switch before creating a record in another workspace.
+    $uriFor = function (Closure $makeRecordIn, Workspace $workspace): string {
+        useWorkspace($workspace);
+
+        return $makeRecordIn($workspace);
+    };
+
     foreach (isolationCases() as $route => $makeRecordIn) {
         [$method] = explode(' ', $route, 2);
 
-        expect($this->json($method, $makeRecordIn($owner->workspace))->status())
+        expect($this->json($method, $uriFor($makeRecordIn, $owner->workspace))->status())
             ->not->toBeIn([403, 404], "The case for {$route} does not reach a record in the user's own workspace.")
-            ->and($this->json($method, $makeRecordIn($otherOwner->workspace))->status())
+            ->and($this->json($method, $uriFor($makeRecordIn, $otherOwner->workspace))->status())
             ->toBeIn([403, 404], "{$route} lets a user reach another workspace's record.");
     }
 });

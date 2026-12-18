@@ -4,6 +4,7 @@ use App\Domain\Workspaces\Tenancy\CurrentWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /*
@@ -65,4 +66,14 @@ function useWorkspace(Workspace $workspace): Workspace
 function ownersOfTwoWorkspaces(): array
 {
     return [User::factory()->owner()->create(), User::factory()->owner()->create()];
+}
+
+/**
+ * Asserts that $call is refused with a validation error on $field, which the API returns as a 422.
+ */
+function expectValidationError(string $field, Closure $call): void
+{
+    expect($call)->toThrow(function (ValidationException $e) use ($field) {
+        expect($e->errors())->toHaveKey($field);
+    });
 }

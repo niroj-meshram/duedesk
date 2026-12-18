@@ -1,7 +1,9 @@
 <?php
 
 use App\Domain\Workspaces\Actions\RegisterWorkspaceOwner;
+use App\Domain\Workspaces\Enums\AssignmentMode;
 use App\Domain\Workspaces\Enums\Role;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\Workspace;
 
@@ -71,6 +73,36 @@ it('leaves no workspace behind if creating the user fails', function () {
     ]))->toThrow(RuntimeException::class);
 
     expect(Workspace::count())->toBe(0);
+});
+
+it('creates a default Support team with the owner as its only member', function () {
+    $this->postJson('/api/v1/auth/register', validRegistration())->assertCreated();
+
+    $owner = User::firstWhere('email', 'lena@acme.com');
+    useWorkspace($owner->workspace);
+
+    $team = Team::with('members')->sole();
+
+    expect($team->name)->toBe('Support')
+        ->and($team->is_default)->toBeTrue()
+        ->and($team->assignment_mode)->toBe(AssignmentMode::Manual)
+        ->and($team->workspace_id)->toBe($owner->workspace_id)
+        ->and($team->members->modelKeys())->toBe([$owner->id]);
+});
+
+it('leaves no workspace, owner or team behind if creating the team fails', function () {
+    Team::created(fn () => throw new RuntimeException('boom'));
+
+    expect(fn () => app(RegisterWorkspaceOwner::class)->handle([
+        'name' => 'Lena',
+        'email' => 'lena@acme.com',
+        'password' => 'secret-password-123',
+        'company_name' => 'Acme Analytics',
+    ]))->toThrow(RuntimeException::class, 'boom');
+
+    $this->assertDatabaseCount('workspaces', 0);
+    $this->assertDatabaseCount('users', 0);
+    $this->assertDatabaseCount('teams', 0);
 });
 
 it('stores the current name when the browser reports an older time zone name', function (string $reported, string $current) {

@@ -2,7 +2,9 @@
 
 namespace App\Domain\Workspaces\Actions;
 
+use App\Domain\Workspaces\Enums\AssignmentMode;
 use App\Domain\Workspaces\Enums\Role;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +35,27 @@ class RegisterWorkspaceOwner
             $user->role = Role::Owner;
             $user->save();
 
+            $this->createDefaultTeam($workspace, $user);
+
             return $user->setRelation('workspace', $workspace);
         });
+    }
+
+    /**
+     * FR-TM-04: every workspace starts with a default team, so unrouted tickets always land somewhere.
+     * Nobody is signed in yet, so there is no current workspace: workspace_id is set explicitly.
+     */
+    private function createDefaultTeam(Workspace $workspace, User $owner): void
+    {
+        $team = new Team([
+            'name' => 'Support',
+            'assignment_mode' => AssignmentMode::Manual,
+        ]);
+        $team->workspace_id = $workspace->id;
+        $team->is_default = true;
+        $team->save();
+
+        $team->members()->attach($owner);
     }
 
     private function uniqueSlug(string $companyName): string

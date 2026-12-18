@@ -159,6 +159,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List teams
+         * @description Lists the workspace's active teams, sorted by name, 25 per page. Pass
+         *     `include_archived=true` to add archived teams (for the settings screen).
+         *     Covers FR-TM-01.
+         */
+        get: operations["listTeams"];
+        put?: never;
+        /**
+         * Create a team
+         * @description Creates a team in the current workspace. New teams are never the default; use
+         *     `PATCH /teams/{team}` with `is_default: true` to move the default. The lead is
+         *     always added to the members. The lead and members must be users of this workspace.
+         *     Covers FR-TM-01, FR-TM-02 and FR-TM-03.
+         */
+        post: operations["createTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a team
+         * @description Changes only the fields sent. Sending `lead_user_id: null` clears the lead.
+         *     `member_ids` replaces the whole member list.
+         *
+         *     Rules (each refusal is a 422 on the named field, and nothing is changed):
+         *     - A new lead is added to the members. A member list that leaves out the current
+         *       lead is refused (`member_ids`) unless a new lead is chosen in the same request.
+         *     - `is_default: true` moves the default flag from the old default team to this one.
+         *       `is_default: false` on the default team is refused (`is_default`).
+         *     - The default team cannot be archived (`archived`), and an archived team cannot
+         *       become the default unless the same request sends `archived: false` (`is_default`).
+         *
+         *     A team of another workspace returns 404. Covers FR-TM-01 to FR-TM-04.
+         */
+        patch: operations["updateTeam"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -315,9 +375,123 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        CursorLinks: {
+            first: string | null;
+            last: string | null;
+            /** @description URL of the previous page, or null on the first page. */
+            prev: string | null;
+            /** @description URL of the next page, or null on the last page. */
+            next: string | null;
+        };
+        CursorMeta: {
+            path: string;
+            /** @example 25 */
+            per_page: number;
+            next_cursor: string | null;
+            prev_cursor: string | null;
+        };
+        /** @enum {string} */
+        AssignmentMode: "manual" | "round_robin" | "least_busy";
+        TeamMember: {
+            /** @example 43 */
+            id: number;
+            /** @example Priya Shah */
+            name: string;
+        };
+        Team: {
+            /** @example 15 */
+            id: number;
+            /** @example Billing */
+            name: string;
+            assignment_mode: components["schemas"]["AssignmentMode"];
+            /** @example Round-robin */
+            assignment_mode_label: string;
+            /** @description The team that receives tickets no rule routed elsewhere. Exactly one per workspace. */
+            is_default: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-12-18T10:30:00Z
+             */
+            archived_at: string | null;
+            /** @description Receives breach escalations (FR-TM-03). Always one of the members. */
+            lead: components["schemas"]["TeamMember"] | null;
+            /** @description Sorted by name. */
+            members: components["schemas"]["TeamMember"][];
+            /** @example 2 */
+            members_count: number;
+        };
+        StoreTeamRequest: {
+            /** @example Billing */
+            name: string;
+            /** @description Defaults to `manual`. */
+            assignment_mode?: components["schemas"]["AssignmentMode"] | null;
+            lead_user_id?: number | null;
+            member_ids?: number[];
+        };
+        /** @description Every field is optional; only the fields sent are changed. */
+        UpdateTeamRequest: {
+            name?: string;
+            assignment_mode?: components["schemas"]["AssignmentMode"];
+            /** @description Send null to clear the lead. */
+            lead_user_id?: number | null;
+            /** @description Replaces the whole member list. */
+            member_ids?: number[];
+            archived?: boolean;
+            /** @description `true` makes this team the default. `false` on the default team is refused; on any other team it changes nothing. */
+            is_default?: boolean;
+        };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description Not logged in, or the account has been deactivated. */
+        Unauthenticated: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The user may not do this. */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description No such record in the current workspace. */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Missing or invalid CSRF token (call `/sanctum/csrf-cookie` first). */
+        CsrfTokenMismatch: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Validation failed, or a business rule refused the change. */
+        ValidationFailed: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ValidationError"];
+            };
+        };
+    };
+    parameters: {
+        /** @description The `meta.next_cursor` or `meta.prev_cursor` of the previous page. */
+        Cursor: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -654,6 +828,99 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    listTeams: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+                /** @description The `meta.next_cursor` or `meta.prev_cursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of teams. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Team"][];
+                        links: components["schemas"]["CursorLinks"];
+                        meta: components["schemas"]["CursorMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreTeamRequest"];
+            };
+        };
+        responses: {
+            /** @description The team was created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Team"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            419: components["responses"]["CsrfTokenMismatch"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updateTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTeamRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated team. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Team"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfTokenMismatch"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
 }
