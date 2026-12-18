@@ -17,6 +17,7 @@ servers:
 tags:
   - name: System
   - name: Auth
+  - name: Teams
 
 paths:
   /health:
@@ -293,7 +294,173 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /teams:
+    get:
+      tags: [Teams]
+      operationId: listTeams
+      summary: List teams
+      description: |
+        Lists the workspace's active teams, sorted by name, 25 per page. Pass
+        `include_archived=true` to add archived teams (for the settings screen).
+        Covers FR-TM-01.
+      parameters:
+        - name: include_archived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of teams.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, links, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Team'
+                  links:
+                    $ref: '#/components/schemas/CursorLinks'
+                  meta:
+                    $ref: '#/components/schemas/CursorMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Teams]
+      operationId: createTeam
+      summary: Create a team
+      description: |
+        Creates a team in the current workspace. New teams are never the default; use
+        `PATCH /teams/{team}` with `is_default: true` to move the default. The lead is
+        always added to the members. The lead and members must be users of this workspace.
+        Covers FR-TM-01, FR-TM-02 and FR-TM-03.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreTeamRequest'
+      responses:
+        '201':
+          description: The team was created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfTokenMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /teams/{team}:
+    patch:
+      tags: [Teams]
+      operationId: updateTeam
+      summary: Update a team
+      description: |
+        Changes only the fields sent. Sending `lead_user_id: null` clears the lead.
+        `member_ids` replaces the whole member list.
+
+        Rules (each refusal is a 422 on the named field, and nothing is changed):
+        - A new lead is added to the members. A member list that leaves out the current
+          lead is refused (`member_ids`) unless a new lead is chosen in the same request.
+        - `is_default: true` moves the default flag from the old default team to this one.
+          `is_default: false` on the default team is refused (`is_default`).
+        - The default team cannot be archived (`archived`), and an archived team cannot
+          become the default unless the same request sends `archived: false` (`is_default`).
+
+        A team of another workspace returns 404. Covers FR-TM-01 to FR-TM-04.
+      parameters:
+        - name: team
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTeamRequest'
+      responses:
+        '200':
+          description: The updated team.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '419':
+          $ref: '#/components/responses/CsrfTokenMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
 components:
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: The `meta.next_cursor` or `meta.prev_cursor` of the previous page.
+      schema:
+        type: string
+
+  responses:
+    Unauthenticated:
+      description: Not logged in, or the account has been deactivated.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: The user may not do this.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: No such record in the current workspace.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    CsrfTokenMismatch:
+      description: Missing or invalid CSRF token (call `/sanctum/csrf-cookie` first).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationFailed:
+      description: Validation failed, or a business rule refused the change.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+
   schemas:
     Health:
       type: object
@@ -499,3 +666,141 @@ components:
               type: string
           example:
             email: [The email has already been taken.]
+
+    CursorLinks:
+      type: object
+      required: [first, last, prev, next]
+      properties:
+        first:
+          type: string
+          nullable: true
+        last:
+          type: string
+          nullable: true
+        prev:
+          type: string
+          nullable: true
+          description: URL of the previous page, or null on the first page.
+        next:
+          type: string
+          nullable: true
+          description: URL of the next page, or null on the last page.
+
+    CursorMeta:
+      type: object
+      required: [path, per_page, next_cursor, prev_cursor]
+      properties:
+        path:
+          type: string
+        per_page:
+          type: integer
+          example: 25
+        next_cursor:
+          type: string
+          nullable: true
+        prev_cursor:
+          type: string
+          nullable: true
+
+    AssignmentMode:
+      type: string
+      enum: [manual, round_robin, least_busy]
+
+    TeamMember:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          example: 43
+        name:
+          type: string
+          example: Priya Shah
+
+    Team:
+      type: object
+      required: [id, name, assignment_mode, assignment_mode_label, is_default, archived_at, lead, members, members_count]
+      properties:
+        id:
+          type: integer
+          example: 15
+        name:
+          type: string
+          example: Billing
+        assignment_mode:
+          $ref: '#/components/schemas/AssignmentMode'
+        assignment_mode_label:
+          type: string
+          example: Round-robin
+        is_default:
+          type: boolean
+          description: The team that receives tickets no rule routed elsewhere. Exactly one per workspace.
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-12-18T10:30:00Z'
+        lead:
+          allOf:
+            - $ref: '#/components/schemas/TeamMember'
+          nullable: true
+          description: Receives breach escalations (FR-TM-03). Always one of the members.
+        members:
+          type: array
+          description: Sorted by name.
+          items:
+            $ref: '#/components/schemas/TeamMember'
+        members_count:
+          type: integer
+          example: 2
+
+    StoreTeamRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Billing
+        assignment_mode:
+          allOf:
+            - $ref: '#/components/schemas/AssignmentMode'
+          nullable: true
+          description: Defaults to `manual`.
+        lead_user_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        member_ids:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+
+    UpdateTeamRequest:
+      type: object
+      description: Every field is optional; only the fields sent are changed.
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        assignment_mode:
+          $ref: '#/components/schemas/AssignmentMode'
+        lead_user_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Send null to clear the lead.
+        member_ids:
+          type: array
+          uniqueItems: true
+          description: Replaces the whole member list.
+          items:
+            type: integer
+            minimum: 1
+        archived:
+          type: boolean
+        is_default:
+          type: boolean
+          description: '`true` makes this team the default. `false` on the default team is refused; on any other team it changes nothing.'
